@@ -1,0 +1,245 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Escape Room – SPIN (Sesc) – Versão Única</title>
+<style>
+  :root { --sesc-blue:#004C99; --sesc-yellow:#F6BE00; --bg:#0f172a; --text:#f1f5f9; --accent:#38bdf8; }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;background:linear-gradient(135deg,#0b1220 0%,var(--bg) 100%);color:var(--text)}
+  .wrap{max-width:980px;margin:0 auto;padding:24px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:64px;height:64px;border-radius:14px;background:var(--sesc-blue);color:white;display:flex;align-items:center;justify-content:center;font-weight:800;letter-spacing:.5px;position:relative;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+  .logo::after{content:"";position:absolute;top:10px;left:8px;right:8px;height:6px;background:var(--sesc-yellow);border-radius:999px;opacity:.9}
+  h1{margin:0;font-size:1.6rem}
+  .sub{color:#D0D0CE;font-size:.95rem}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .tab{padding:8px 12px;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:rgba(56,189,248,.12);color:#e2e8f0;cursor:pointer}
+  .tab.active{background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.38)}
+  .card{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:18px;margin:16px 0;backdrop-filter:blur(6px)}
+  .stage{border-left:4px solid var(--sesc-blue)}
+  .stage.completed{border-left-color:var(--sesc-yellow)}
+  .stage h2{margin-top:0;font-size:1.2rem}
+  .grid{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:720px){.grid{grid-template-columns:1.2fr 1fr}}
+  .riddle{font-size:1rem;line-height:1.5}
+  .hint{display:inline-flex;align-items:center;gap:8px;cursor:pointer;color:var(--accent);font-weight:600;margin-top:8px}
+  .hint::before{content:"\1F4A1"}
+  .hidden{display:none}
+  .input-row{display:flex;gap:8px;margin-top:8px}
+  input[type=text]{flex:1;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:var(--text)}
+  button{padding:8px 12px;border-radius:10px;border:0;background:var(--sesc-yellow);color:#1f2937;font-weight:800;cursor:pointer}
+  .ok{color:#22c55e;font-weight:700}
+  .err{color:#ef4444;font-weight:700}
+  .task{margin-top:12px;padding-top:12px;border-top:1px dashed rgba(255,255,255,.16)}
+  .task h3{margin:0 0 8px 0;font-size:1.05rem}
+  .board{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .box{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:12px}
+  .progress{display:flex;gap:8px;align-items:center;margin-top:8px}
+  .pill{padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.18)}
+  .pill.wait{background:rgba(56,189,248,.12);border-color:rgba(56,189,248,.38)}
+  .pill.ok{background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.38)}
+  .scoreline{display:flex;justify-content:space-between;margin-top:6px;font-size:.95rem}
+  .total{font-weight:800;color:var(--sesc-yellow)}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.16);text-align:left}
+  th{color:#e2e8f0;font-weight:800}
+  .btns{display:flex;gap:8px;align-items:center}
+  .footer{color:#cbd5e1;font-size:.92rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo" aria-label="Logo Sesc">SE</div>
+      <div>
+        <h1>Escape Room – SPIN Selling (Sesc)</h1>
+        <div class="sub">Versão única: Ranking + Grupos 1, 2 e 3 no mesmo arquivo.</div>
+        <div class="tabs" id="tabs">
+          <div class="tab active" data-target="rank">Placar</div>
+          <div class="tab" data-target="g1">Grupo 1 – Desafio A</div>
+          <div class="tab" data-target="g2">Grupo 2 – Desafio B</div>
+          <div class="tab" data-target="g3">Grupo 3 – Desafio C</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- PLACAR -->
+  <section class="card" id="rank">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+      <h2 style="margin:0">Placar consolidado</h2>
+      <div class="btns">
+        <button onclick="exportCSV()">Exportar CSV</button>
+        <button onclick="resetAll()">Reset geral</button>
+      </div>
+    </div>
+    <table id="rank-table">
+      <thead><tr><th>Posição</th><th>Grupo</th><th>Pontos</th><th>Tempo Total (s)</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <!-- TEMPLATE DE GRUPO -->
+  <section class="card" id="g1" style="display:none">
+    <div class="progress" id="progress-g1">
+      <span class="pill wait">S</span><span class="pill wait">P</span><span class="pill wait">I</span><span class="pill wait">N</span>
+    </div>
+    <div class="board card">
+      <div class="box">
+        <h3>Tempo por etapa</h3>
+        <div id="time-board-g1"></div>
+      </div>
+      <div class="box">
+        <h3>Pontuação</h3>
+        <div id="score-board-g1"></div>
+        <div class="scoreline total">Total: <span id="total-g1">0</span> pts</div>
+      </div>
+    </div>
+    <div id="stages-g1"></div>
+  </section>
+
+  <section class="card" id="g2" style="display:none">
+    <div class="progress" id="progress-g2">
+      <span class="pill wait">S</span><span class="pill wait">P</span><span class="pill wait">I</span><span class="pill wait">N</span>
+    </div>
+    <div class="board card">
+      <div class="box">
+        <h3>Tempo por etapa</h3>
+        <div id="time-board-g2"></div>
+      </div>
+      <div class="box">
+        <h3>Pontuação</h3>
+        <div id="score-board-g2"></div>
+        <div class="scoreline total">Total: <span id="total-g2">0</span> pts</div>
+      </div>
+    </div>
+    <div id="stages-g2"></div>
+  </section>
+
+  <section class="card" id="g3" style="display:none">
+    <div class="progress" id="progress-g3">
+      <span class="pill wait">S</span><span class="pill wait">P</span><span class="pill wait">I</span><span class="pill wait">N</span>
+    </div>
+    <div class="board card">
+      <div class="box">
+        <h3>Tempo por etapa</h3>
+        <div id="time-board-g3"></div>
+      </div>
+      <div class="box">
+        <h3>Pontuação</h3>
+        <div id="score-board-g3"></div>
+        <div class="scoreline total">Total: <span id="total-g3">0</span> pts</div>
+      </div>
+    </div>
+    <div id="stages-g3"></div>
+  </section>
+
+  <div class="card footer">
+    <strong>Como jogar:</strong>
+    <ul>
+      <li>Cada grupo digita o código correto por etapa (S, P, I, N) para liberar a dinâmica.</li>
+      <li>Quanto mais rápido, maior a pontuação (score = round(1000 / (segundos + 1), mínimo 10)).</li>
+      <li>O placar consolida pontos e tempo total por grupo.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+// Abas
+document.querySelectorAll('#tabs .tab').forEach(function(el){
+  el.addEventListener('click', function(){
+    document.querySelectorAll('#tabs .tab').forEach(t=>t.classList.remove('active'));
+    el.classList.add('active');
+    ['rank','g1','g2','g3'].forEach(id=>{ document.getElementById(id).style.display = (el.getAttribute('data-target')===id ? '' : 'none'); });
+  });
+});
+
+// Configs
+const stageOrder=['s','p','i','n'];
+const groups=[{key:'g1', name:'Grupo 1 – Desafio A'}, {key:'g2', name:'Grupo 2 – Desafio B'}, {key:'g3', name:'Grupo 3 – Desafio C'}];
+const codes={
+  g1:{ s:['SITUACAO'], p:['PROBLEMA'], i:['IMPLICACAO'], n:['VALOR','NECESSIDADE'] },
+  g2:{ s:['SITUACAO'], p:['PROBLEMA'], i:['IMPLICACAO'], n:['VALOR'] },
+  g3:{ s:['SITUACAO'], p:['PROBLEMA'], i:['IMPLICACAO'], n:['VALOR'] }
+};
+const content={
+  g1:{
+    S:{label:'Situação', riddle:'Sou a fotografia do momento. Sem mim, você chuta suposições. Desembaralhe: <strong>USAÇÃOIT</strong>.', hint:'Mapeie cenário atual: processos, pessoas, fluxos e indicadores.', instruction:'Crie <strong>3 perguntas de Situação</strong> que levantem contexto atual do cliente, sem mencionar produtos/serviços.'},
+    P:{label:'Problema', riddle:'Quando eu apareço, a eficiência cai. Sou o motivo para mudar. Desembaralhe: <strong>RMOABEPL</strong>.', hint:'Transforme sintomas em questões que o cliente confirme.', instruction:'Liste <strong>2 problemas</strong> percebidos no caso e reformule em perguntas para validação com o cliente.'},
+    I:{label:'Implicação', riddle:'Sou o efeito dominó: se ignorado, o prejuízo cresce. Desembaralhe: <strong>PIAIMLCAO</strong>.', hint:'Aprofunde consequências de manter o problema.', instruction:'Descreva <strong>2 implicações</strong> (operacionais/organizacionais) e converta em perguntas que evidenciem impacto.'},
+    N:{label:'Necessidade / Valor', riddle:'Eu mostro benefícios e resultados. Complete: Quando o cliente percebe <strong>____</strong>, decide agir.', hint:'Construa perguntas que revelam benefícios sem citar soluções específicas.', instruction:'Crie <strong>2 perguntas de necessidade/valor</strong> para tornar o valor percebido mensurável, sem mencionar produtos.'}
+  },
+  g2:{
+    S:{label:'Situação', riddle:'Sou o retrato atual. Desembaralhe: <strong>AOTUCSIÃ</strong>.', hint:'Entenda canais, pessoas e métricas de comunicação.', instruction:'Crie <strong>3 perguntas de Situação</strong> sobre processos de comunicação e engajamento, sem citar serviços.'},
+    P:{label:'Problema', riddle:'Sou a dor oculta. Desembaralhe: <strong>RMOABEPL</strong>.', hint:'Localize barreiras, gargalos e ruídos.', instruction:'Liste <strong>2 problemas</strong> de adesão/entendimento e reformule em perguntas para confirmação.'},
+    I:{label:'Implicação', riddle:'Sou efeito cascata. Desembaralhe: <strong>PIAIMLCAO</strong>.', hint:'Evidencie consequências práticas.', instruction:'Crie <strong>2 perguntas</strong> que tornem tangíveis efeitos de baixa adesão/engajamento (sem citar serviços).'},
+    N:{label:'Valor', riddle:'Mostro o retorno percebido. Desembaralhe: <strong>OLARV</strong>.', hint:'Foque em benefícios mensuráveis e resultados para decidir agir.', instruction:'Crie <strong>2 perguntas de valor</strong> que conectem benefícios a metas/indicadores (sem mencionar produtos).'}
+  },
+  g3:{
+    S:{label:'Situação', riddle:'Sou o cenário atual. Desembaralhe: <strong>SIAOTUÃC</strong>.', hint:'Mapeie indicadores, metas e processos.', instruction:'Crie <strong>3 perguntas de Situação</strong> focadas em indicadores/metas/processos, sem citar serviços específicos.'},
+    P:{label:'Problema', riddle:'Sou o entrave. Desembaralhe: <strong>RMOABEPL</strong>.', hint:'Priorize problemas transversais.', instruction:'Liste <strong>2 problemas</strong> transversais e reformule em perguntas que facilitem priorização.'},
+    I:{label:'Implicação', riddle:'Sou impacto futuro. Desembaralhe: <strong>PIAIMLCAO</strong>.', hint:'Relacione consequências a custo/eficiência.', instruction:'Crie <strong>2 perguntas</strong> que conectem manter o problema a custos/eficiência/adesão (sem citar soluções).'},
+    N:{label:'Valor', riddle:'Eu sou o resultado percebido. Complete: Quando o cliente percebe <strong>____</strong>, decide agir.', hint:'Quantifique o valor.', instruction:'Crie <strong>2 perguntas de valor</strong> que relacionem benefícios a objetivos e resultados, sem mencionar produtos.'}
+  }
+};
+
+function toKey(v){ return (v||'').toString().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase(); }
+function nowMs(){ return Date.now(); }
+function startTimerIfNeeded(g,st){ var k='spin_'+g+'_start_'+st; if(!localStorage.getItem(k)){ localStorage.setItem(k, nowMs()); } }
+function secondsElapsed(g,st){ var k='spin_'+g+'_start_'+st; var s=parseInt(localStorage.getItem(k)||'0'); if(!s) return 0; return Math.round((nowMs()-s)/1000); }
+function calcScore(sec){ var raw=Math.round(1000/(sec+1)); return Math.max(10, raw); }
+
+function updateProgress(g){ var pills=document.querySelectorAll('#progress-'+g+' .pill'); for(var i=0;i<stageOrder.length;i++){ var st=stageOrder[i]; var done=!!localStorage.getItem('spin_'+g+'_done_'+st); pills[i].classList.toggle('ok', !!done); pills[i].classList.toggle('wait', !done); } }
+function updateBoards(g){ var timeHTML=''; var scoreHTML=''; var total=0; for(var i=0;i<stageOrder.length;i++){ var st=stageOrder[i]; var time=parseInt(localStorage.getItem('spin_'+g+'_time_'+st)||'0'); var pts=parseInt(localStorage.getItem('spin_'+g+'_score_'+st)||'0'); if(time) timeHTML += '<div class="scoreline"><span>Etapa '+st.toUpperCase()+'</span><span>'+time+'s</span></div>'; if(pts){ scoreHTML += '<div class="scoreline"><span>Etapa '+st.toUpperCase()+'</span><span>'+pts+' pts</span></div>'; total += pts; } }
+  document.getElementById('time-board-'+g).innerHTML = timeHTML || '<em>Nenhuma etapa concluída ainda.</em>';
+  document.getElementById('score-board-'+g).innerHTML = scoreHTML || '<em>Sem pontuação até agora.</em>';
+  document.getElementById('total-'+g).innerText = String(total);
+}
+function resetGroup(g){ for(var i=0;i<stageOrder.length;i++){ var st=stageOrder[i]; var keys=['done','time','score','start']; for(var j=0;j<keys.length;j++){ localStorage.removeItem('spin_'+g+'_'+keys[j]+'_'+st); } var msg=document.getElementById('msg-'+g+'-'+st); if(msg) msg.innerHTML=''; var task=document.getElementById('task-'+g+'-'+st); if(task) task.classList.add('hidden'); var card=document.getElementById('stage-'+g+'-'+st); if(card) card.classList.remove('completed'); }
+  updateBoards(g); updateProgress(g); buildRanking(); }
+
+function checkCode(g,st){ startTimerIfNeeded(g,st); var input=document.getElementById('code-'+g+'-'+st); var msg=document.getElementById('msg-'+g+'-'+st); var val=toKey(input.value); var ok=(codes[g][st].indexOf(val)>-1); if(ok){ var sec=secondsElapsed(g,st); var pts=calcScore(sec); msg.innerHTML='<span class=ok>✔ Código correto! Etapa liberada. Tempo: '+sec+'s | Pontos: '+pts+'</span>'; document.getElementById('task-'+g+'-'+st).classList.remove('hidden'); document.getElementById('stage-'+g+'-'+st).classList.add('completed'); localStorage.setItem('spin_'+g+'_done_'+st,'1'); localStorage.setItem('spin_'+g+'_time_'+st, String(sec)); localStorage.setItem('spin_'+g+'_score_'+st, String(pts)); updateBoards(g); updateProgress(g); buildRanking(); } else { msg.innerHTML='<span class=err>✖ Código incorreto. Tente novamente ou abra a dica.</span>'; } }
+
+function buildStages(g){ var container=document.getElementById('stages-'+g); var map=content[g]; var html=''; ['S','P','I','N'].forEach(function(ID){ var s=ID.toLowerCase(); var cfg=map[ID]; html += '\n<section class="card stage" id="stage-'+g+'-'+s+'">'+
+  '<h2>Etapa '+ID+' – '+cfg.label+'</h2>'+
+  '<div class="grid">'+
+    '<div>'+
+      '<p class="riddle">'+cfg.riddle+'</p>'+
+      '<div class="hint" data-target="hint-'+g+'-'+s+'">Mostrar dica</div>'+
+      '<div id="hint-'+g+'-'+s+'" class="hidden small">'+cfg.hint+'</div>'+
+      '<div class="input-row">'+
+        '<input id="code-'+g+'-'+s+'" type="text" placeholder="Digite o código" />'+
+        '<button onclick="checkCode(\''+g+'\',\''+s+'\')">Verificar</button>'+
+        '<button style="margin-left:8px" onclick="resetGroup(\''+g+'\')">Reset grupo</button>'+
+      '</div>'+
+      '<div id="msg-'+g+'-'+s+'"></div>'+
+    '</div>'+
+    '<div id="task-'+g+'-'+s+'" class="task hidden">'+
+      '<h3>Dinâmica da etapa</h3>'+
+      '<p>'+cfg.instruction+'</p>'+
+    '</div>'+
+  '</div>'+
+'</section>'; });
+  container.innerHTML=html;
+  // listeners de dica
+  container.querySelectorAll('.hint').forEach(function(el){ el.addEventListener('click', function(){ var id=el.getAttribute('data-target'); var t=document.getElementById(id); t.classList.toggle('hidden'); }); });
+}
+
+function getGroupTotalPoints(g){ var total=0; for(var i=0;i<stageOrder.length;i++){ var st=stageOrder[i]; var pts=parseInt(localStorage.getItem('spin_'+g+'_score_'+st)||'0'); if(!isNaN(pts)) total+=pts; } return total; }
+function getGroupTotalTime(g){ var total=0; for(var i=0;i<stageOrder.length;i++){ var st=stageOrder[i]; var sec=parseInt(localStorage.getItem('spin_'+g+'_time_'+st)||'0'); if(!isNaN(sec)) total+=sec; } return total; }
+function buildRanking(){ var data=groups.map(g=>({name:g.name,key:g.key,points:getGroupTotalPoints(g.key),time:getGroupTotalTime(g.key)})); data.sort((a,b)=>{ if(b.points!==a.points) return b.points-a.points; return a.time-b.time; }); var tbody=document.querySelector('#rank-table tbody'); tbody.innerHTML=''; data.forEach((row,idx)=>{ var medal=idx===0?'🥇':(idx===1?'🥈':(idx===2?'🥉':'')); var tr=document.createElement('tr'); tr.innerHTML='<td>'+(idx+1)+' '+medal+'</td><td>'+row.name+'</td><td><strong>'+row.points+'</strong></td><td>'+row.time+'</td>'; tbody.appendChild(tr); }); }
+
+function resetAll(){ groups.forEach(g=>{ stageOrder.forEach(st=>{ ['done','time','score','start'].forEach(suf=>localStorage.removeItem('spin_'+g.key+'_'+suf+'_'+st)); }); }); ['g1','g2','g3'].forEach(g=>{ updateBoards(g); updateProgress(g); }); buildRanking(); }
+
+function exportCSV(){ var lines=[['Grupo','Etapa','Tempo(s)','Pontos']]; groups.forEach(grp=>{ var totalTime=0, totalPoints=0; stageOrder.forEach(st=>{ var sec=parseInt(localStorage.getItem('spin_'+grp.key+'_time_'+st)||'0'); var pts=parseInt(localStorage.getItem('spin_'+grp.key+'_score_'+st)||'0'); totalTime += isNaN(sec)?0:sec; totalPoints += isNaN(pts)?0:pts; lines.push([grp.name, st.toUpperCase(), String(sec), String(pts)]); }); lines.push([grp.name,'TOTAL',String(totalTime),String(totalPoints)]); }); var csv=lines.map(r=>r.map(x=>('"'+String(x).replace(/"/g,'""')+'"')).join(',')).join('\n'); var blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}); var url=URL.createObjectURL(blob); var a=document.createElement('a'); a.href=url; a.download='ranking_spin_sesc.csv'; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(()=>URL.revokeObjectURL(url),1000); }
+
+// Inicialização
+['g1','g2','g3'].forEach(g=>{ buildStages(g); updateBoards(g); updateProgress(g); }); buildRanking();
+</script>
+</body>
+</html>
